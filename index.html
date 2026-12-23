@@ -1,0 +1,382 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>Gurgaon 3D City Explorer</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Inter, "Segoe UI", Arial, sans-serif;
+      overflow: hidden;
+      background: #101827;
+      color: white;
+    }
+
+    #map {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Dashboard sidebar */
+    #panel {
+      position: absolute;
+      top: 20px;
+      left: 20px;
+      bottom: 20px;
+      z-index: 10;
+      width: 340px;
+      padding: 22px;
+      overflow-y: auto;
+
+      background: rgba(12, 23, 42, 0.91);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+
+      border: 1px solid rgba(255,255,255,0.13);
+      border-radius: 18px;
+
+      box-shadow: 0 15px 45px rgba(0,0,0,0.35);
+
+      transition: transform 0.3s ease, opacity 0.3s ease;
+    }
+
+    #panel.collapsed {
+      transform: translateX(calc(-100% - 25px));
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .dashboard-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 22px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+    }
+
+    .brand-icon {
+      width: 43px;
+      height: 43px;
+      display: grid;
+      place-items: center;
+      border-radius: 12px;
+      background: linear-gradient(135deg,#1689ff,#6754e8);
+      font-size: 23px;
+    }
+
+    .brand h2 {
+      font-size: 17px;
+      margin: 0;
+      letter-spacing: .2px;
+    }
+
+    .brand small {
+      display: block;
+      color: #91a4c2;
+      font-size: 11px;
+      margin-top: 4px;
+    }
+
+    .live-status {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 11px;
+      color: #7ee7b0;
+      margin-bottom: 17px;
+    }
+
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      background: #35d58a;
+      border-radius: 50%;
+      box-shadow: 0 0 9px #35d58a;
+    }
+
+    .city-heading {
+      font-size: 24px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .city-subtitle {
+      font-size: 13px;
+      color: #9cabc3;
+      margin-bottom: 23px;
+    }
+
+    .section {
+      border-top: 1px solid rgba(255,255,255,.1);
+      padding-top: 19px;
+      margin-top: 19px;
+    }
+
+    .section-title {
+      font-size: 12px;
+      color: #9aabc5;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      font-weight: 700;
+      margin-bottom: 13px;
+    }
+
+    /* Landmark navigation */
+    .navigation {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px;
+    }
+
+    .place-btn {
+      background: rgba(255,255,255,.07);
+      border: 1px solid rgba(255,255,255,.1);
+      border-radius: 10px;
+      padding: 12px 9px;
+      color: #e6edfa;
+      font-size: 12px;
+      text-align: left;
+      cursor: pointer;
+      transition: .2s;
+      min-height: 48px;
+    }
+
+    .place-btn:hover,
+    .place-btn.active {
+      background: linear-gradient(135deg,#176bd1,#5149c8);
+      border-color: #6e9df7;
+      color: white;
+      transform: translateY(-2px);
+    }
+
+    /* Time control */
+    .time-card {
+      background: rgba(255,255,255,.055);
+      padding: 15px;
+      border-radius: 12px;
+    }
+
+    .time-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      margin-bottom: 15px;
+    }
+
+    #solarLabel {
+      font-size: 19px;
+      font-weight: 700;
+      color: #72b8ff;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: #398bff;
+      cursor: pointer;
+    }
+
+    .time-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      color: #8a9ab2;
+      margin-top: 7px;
+    }
+
+    /* Main actions */
+    .action-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px;
+    }
+
+    .action-btn {
+      padding: 12px 8px;
+      border: 1px solid rgba(255,255,255,.12);
+      border-radius: 10px;
+      color: white;
+      background: rgba(255,255,255,.08);
+      cursor: pointer;
+      font-size: 12px;
+      transition: .2s;
+    }
+
+    .action-btn.primary {
+      background: linear-gradient(135deg,#176bd1,#5149c8);
+      border: none;
+    }
+
+    .action-btn:hover {
+      filter: brightness(1.2);
+    }
+
+    /* Feature information */
+    .feature-card {
+      background: rgba(255,255,255,.055);
+      border-radius: 11px;
+      padding: 13px;
+      font-size: 12px;
+      color: #b9c7dc;
+      line-height: 1.8;
+      overflow-wrap: anywhere;
+    }
+
+    .feature-card strong {
+      color: white;
+    }
+
+    /* Floating sidebar toggle */
+    #togglePanel {
+      position: absolute;
+      z-index: 20;
+      left: 375px;
+      top: 20px;
+      padding: 12px 15px;
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,.15);
+      background: #15243c;
+      color: white;
+      cursor: pointer;
+      transition: left .3s ease;
+    }
+
+    #togglePanel.closed {
+      left: 20px;
+    }
+
+    /* Responsive */
+    @media(max-width:600px) {
+      #panel {
+        top: 10px;
+        left: 10px;
+        bottom: 10px;
+        width: min(310px, calc(100vw - 20px));
+      }
+
+      #togglePanel {
+        left: auto;
+        right: 15px;
+        top: 15px;
+      }
+
+      #togglePanel.closed {
+        left: auto;
+        right: 15px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <div id="map"></div>
+
+  <button id="togglePanel">☰ Dashboard</button>
+
+  <aside id="panel">
+
+    <div class="dashboard-header">
+      <div class="brand">
+        <div class="brand-icon">🏙️</div>
+        <div>
+          <h2>3D CITY EXPLORER</h2>
+          <small>MAPPLS IMMERSIVE WORLD</small>
+        </div>
+      </div>
+    </div>
+
+    <div class="live-status">
+      <span class="live-dot"></span>
+      GURGAON 3D VIEW
+    </div>
+
+    <div class="city-heading">Gurgaon</div>
+    <div class="city-subtitle">
+      Gurugram, Haryana, India
+    </div>
+
+    <div class="section">
+      <div class="section-title">Explore locations</div>
+      <div class="navigation" id="navigation"></div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">Sunlight simulation</div>
+
+      <div class="time-card">
+        <div class="time-header">
+          <span>Solar Time</span>
+          <span id="solarLabel">16:00</span>
+        </div>
+
+        <input
+          id="solar"
+          type="range"
+          min="0"
+          max="24"
+          step="0.25"
+          value="16"
+        >
+
+        <div class="time-labels">
+          <span>00:00</span>
+          <span>06:00</span>
+          <span>12:00</span>
+          <span>18:00</span>
+          <span>24:00</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">Camera controls</div>
+
+      <div class="action-grid">
+        <button id="orbitBtn" class="action-btn primary">
+          ◉ Start Orbit
+        </button>
+
+        <button id="overviewBtn" class="action-btn">
+          ⌖ City Overview
+        </button>
+
+        <button id="clearBtn" class="action-btn">
+          ✕ Clear Selection
+        </button>
+
+        <button id="resetTimeBtn" class="action-btn">
+          ☀ Reset Time
+        </button>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">Feature information</div>
+
+      <div id="featureInfo" class="feature-card">
+        Select a building or map feature to see its information here.
+      </div>
+    </div>
+
+  </aside>
+
+  <script type="module" src="/src/main.js"></script>
+
+</body>
+</html>
